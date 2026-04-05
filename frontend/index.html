@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Readmission Risk Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --border: #21262d;
+    --border-light: #30363d;
+    --text: #e6edf3;
+    --text-muted: #7d8590;
+    --text-dim: #484f58;
+    --accent: #58a6ff;
+    --accent-dim: #1f3a5f;
+    --high: #f85149;
+    --high-dim: #3d1a1a;
+    --low: #3fb950;
+    --low-dim: #1a3d22;
+    --mono: 'DM Mono', monospace;
+    --serif: 'Instrument Serif', serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    min-height: 100vh;
+    padding: 40px 24px;
+  }
+
+  .page {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 28px;
+    margin-bottom: 40px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .logo-block h1 {
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 400;
+    font-style: italic;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .logo-block p {
+    color: var(--text-muted);
+    font-size: 11px;
+    margin-top: 6px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .badge {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent-dim);
+    padding: 4px 10px;
+    border-radius: 2px;
+    background: rgba(88,166,255,0.05);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+
+  .form-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .section {
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    background: var(--surface);
+  }
+
+  .section-header {
+    padding: 10px 16px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-header span {
+    color: var(--text-dim);
+    font-size: 10px;
+  }
+
+  .section-body {
+    padding: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .section-body.single { grid-template-columns: 1fr; }
+  .section-body.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  input, select {
+    background: var(--bg);
+    border: 1px solid var(--border-light);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 10px;
+    outline: none;
+    width: 100%;
+    appearance: none;
+    border-radius: 0;
+    transition: border-color 0.15s;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  input::placeholder { color: var(--text-dim); }
+
+  select option { background: var(--surface); }
+
+  .submit-btn {
+    width: 100%;
+    padding: 13px;
+    background: var(--accent);
+    color: #0d1117;
+    border: none;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    margin-top: 4px;
+  }
+
+  .submit-btn:hover { opacity: 0.85; }
+  .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Result panel */
+  .result-panel {
+    position: sticky;
+    top: 40px;
+  }
+
+  .result-box {
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .result-header {
+    padding: 10px 16px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .result-body {
+    padding: 32px 24px;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .result-empty {
+    color: var(--text-dim);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
+  .result-label {
+    font-family: var(--serif);
+    font-size: 42px;
+    font-style: italic;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .result-label.high { color: var(--high); }
+  .result-label.low { color: var(--low); }
+
+  .result-prob {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+
+  .prob-bar-wrap {
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    margin-bottom: 24px;
+    position: relative;
+  }
+
+  .prob-bar {
+    height: 100%;
+    transition: width 0.6s ease;
+  }
+
+  .prob-bar.high { background: var(--high); }
+  .prob-bar.low { background: var(--low); }
+
+  .result-meta {
+    width: 100%;
+    border-top: 1px solid var(--border);
+    padding-top: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    text-align: left;
+  }
+
+  .meta-item label {
+    color: var(--text-dim);
+    font-size: 9px;
+    display: block;
+    margin-bottom: 3px;
+  }
+
+  .meta-item span {
+    color: var(--text);
+    font-size: 12px;
+  }
+
+  .error-box {
+    background: var(--high-dim);
+    border: 1px solid var(--high);
+    padding: 12px 16px;
+    color: var(--high);
+    font-size: 11px;
+    margin-top: 12px;
+    display: none;
+  }
+
+  .loading {
+    display: none;
+    color: var(--text-muted);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+
+  .loading.active { display: block; }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  .cursor {
+    animation: blink 1s infinite;
+  }
+
+  .disclaimer {
+    margin-top: 32px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 10px;
+    line-height: 1.7;
+    letter-spacing: 0.03em;
+  }
+
+  .disclaimer strong { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="logo-block">
+      <h1>Readmission Risk</h1>
+      <p>30-day hospital readmission predictor · XGBoost · UCI Diabetes Dataset</p>
+    </div>
+    <div class="badge">ML Demo</div>
+  </header>
+
+  <div class="grid">
+    <div class="form-panel">
+
+      <div class="section">
+        <div class="section-header">Patient Demographics</div>
+        <div class="section-body">
+          <div class="field">
+            <label>Race</label>
+            <select id="race">
+              <option>Caucasian</option>
+              <option>AfricanAmerican</option>
+              <option>Hispanic</option>
+              <option>Asian</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Gender</label>
+            <select id="gender">
+              <option>Female</option>
+              <option>Male</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Age Group (0–9)</label>
+            <input type="number" id="age" min="0" max="9" value="7" placeholder="0=0-10, 9=90-100">
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Admission Details</div>
+        <div class="section-body three">
+          <div class="field">
+            <label>Admission Type</label>
+            <input type="number" id="admission_type_id" value="1" min="1" max="8">
+          </div>
+          <div class="field">
+            <label>Discharge Disp.</label>
+            <input type="number" id="discharge_disposition_id" value="1" min="1" max="28">
+          </div>
+          <div class="field">
+            <label>Admission Source</label>
+            <input type="number" id="admission_source_id" value="7" min="1" max="25">
+          </div>
+          <div class="field">
+            <label>Days in Hospital</label>
+            <input type="number" id="time_in_hospital" value="5" min="1" max="14">
+          </div>
+          <div class="field">
+            <label>Lab Procedures</label>
+            <input type="number" id="num_lab_procedures" value="41">
+          </div>
+          <div class="field">
+            <label>Procedures</label>
+            <input type="number" id="num_procedures" value="1">
+          </div>
+          <div class="field">
+            <label>Medications</label>
+            <input type="number" id="num_medications" value="12">
+          </div>
+          <div class="field">
+            <label>Diagnoses</label>
+            <input type="number" id="number_diagnoses" value="9">
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Prior Visits</div>
+        <div class="section-body three">
+          <div class="field">
+            <label>Outpatient</label>
+            <input type="number" id="number_outpatient" value="0">
+          </div>
+          <div class="field">
+            <label>Emergency</label>
+            <input type="number" id="number_emergency" value="0">
+          </div>
+          <div class="field">
+            <label>Inpatient</label>
+            <input type="number" id="number_inpatient" value="1">
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Diagnoses</div>
+        <div class="section-body three">
+          <div class="field">
+            <label>Primary (diag_1)</label>
+            <select id="diag_1">
+              <option>Circulatory</option><option>Respiratory</option>
+              <option>Digestive</option><option>Diabetes</option>
+              <option>Injury</option><option>Musculoskeletal</option>
+              <option>Genitourinary</option><option>Neoplasms</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Secondary (diag_2)</label>
+            <select id="diag_2">
+              <option>Diabetes</option><option>Circulatory</option>
+              <option>Respiratory</option><option>Digestive</option>
+              <option>Injury</option><option>Musculoskeletal</option>
+              <option>Genitourinary</option><option>Neoplasms</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Tertiary (diag_3)</label>
+            <select id="diag_3">
+              <option>Other</option><option>Circulatory</option>
+              <option>Respiratory</option><option>Digestive</option>
+              <option>Diabetes</option><option>Injury</option>
+              <option>Musculoskeletal</option><option>Genitourinary</option>
+              <option>Neoplasms</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Lab Results</div>
+        <div class="section-body">
+          <div class="field">
+            <label>Max Glucose Serum</label>
+            <select id="max_glu_serum">
+              <option>None</option><option>>200</option>
+              <option>>300</option><option>Norm</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>A1C Result</label>
+            <select id="A1Cresult">
+              <option>None</option><option>>7</option>
+              <option>>8</option><option>Norm</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Insulin & Key Medications</div>
+        <div class="section-body">
+          <div class="field">
+            <label>Insulin</label>
+            <select id="insulin">
+              <option>No</option><option>Steady</option>
+              <option>Up</option><option>Down</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Metformin</label>
+            <select id="metformin">
+              <option>No</option><option>Steady</option>
+              <option>Up</option><option>Down</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Medication Change</label>
+            <select id="change">
+              <option value="No">No</option>
+              <option value="Ch">Yes</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>On Diabetes Med</label>
+            <select id="diabetesMed">
+              <option>Yes</option><option>No</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Engineered Features</div>
+        <div class="section-body three">
+          <div class="field">
+            <label>Diabetes Meds #</label>
+            <input type="number" id="num_diabetes_meds" value="1">
+          </div>
+          <div class="field">
+            <label>Total Visits</label>
+            <input type="number" id="total_visits" value="1">
+          </div>
+          <div class="field">
+            <label>Lab / Day</label>
+            <input type="number" id="lab_procedures_per_day" step="0.1" value="8.2">
+          </div>
+        </div>
+      </div>
+
+      <button class="submit-btn" id="submitBtn" onclick="runPrediction()">
+        Run Prediction
+      </button>
+      <div class="error-box" id="errorBox"></div>
+    </div>
+
+    <div class="result-panel">
+      <div class="result-box">
+        <div class="result-header">Prediction Output</div>
+        <div class="result-body" id="resultBody">
+          <div class="result-empty">
+            <div class="loading" id="loadingEl">
+              Running model<span class="cursor">_</span>
+            </div>
+            <span id="emptyMsg">Fill in patient data and run prediction</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        <strong>Research use only.</strong> This tool is a portfolio demonstration built on the UCI Diabetes 130-US Hospitals dataset. It is not validated for clinical decision-making and should not be used to guide patient care.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const NO_FIELDS = ['repaglinide','nateglinide','chlorpropamide','glimepiride',
+    'acetohexamide','glipizide','glyburide','tolbutamide','pioglitazone',
+    'rosiglitazone','acarbose','miglitol','troglitazone','tolazamide',
+    'examide','citoglipton','glyburide_metformin','glipizide_metformin',
+    'glimepiride_pioglitazone','metformin_rosiglitazone','metformin_pioglitazone'];
+
+  async function runPrediction() {
+    const btn = document.getElementById('submitBtn');
+    const loading = document.getElementById('loadingEl');
+    const emptyMsg = document.getElementById('emptyMsg');
+    const errorBox = document.getElementById('errorBox');
+
+    btn.disabled = true;
+    loading.classList.add('active');
+    emptyMsg.style.display = 'none';
+    errorBox.style.display = 'none';
+    document.getElementById('resultBody').innerHTML = `
+      <div class="result-empty">
+        <div class="loading active">Running model<span class="cursor">_</span></div>
+      </div>`;
+
+    const payload = {
+      race: document.getElementById('race').value,
+      gender: document.getElementById('gender').value,
+      age: parseInt(document.getElementById('age').value),
+      admission_type_id: parseInt(document.getElementById('admission_type_id').value),
+      discharge_disposition_id: parseInt(document.getElementById('discharge_disposition_id').value),
+      admission_source_id: parseInt(document.getElementById('admission_source_id').value),
+      time_in_hospital: parseInt(document.getElementById('time_in_hospital').value),
+      num_lab_procedures: parseInt(document.getElementById('num_lab_procedures').value),
+      num_procedures: parseInt(document.getElementById('num_procedures').value),
+      num_medications: parseInt(document.getElementById('num_medications').value),
+      number_outpatient: parseInt(document.getElementById('number_outpatient').value),
+      number_emergency: parseInt(document.getElementById('number_emergency').value),
+      number_inpatient: parseInt(document.getElementById('number_inpatient').value),
+      diag_1: document.getElementById('diag_1').value,
+      diag_2: document.getElementById('diag_2').value,
+      diag_3: document.getElementById('diag_3').value,
+      number_diagnoses: parseInt(document.getElementById('number_diagnoses').value),
+      max_glu_serum: document.getElementById('max_glu_serum').value,
+      A1Cresult: document.getElementById('A1Cresult').value,
+      metformin: document.getElementById('metformin').value,
+      insulin: document.getElementById('insulin').value,
+      change: document.getElementById('change').value,
+      diabetesMed: document.getElementById('diabetesMed').value,
+      num_diabetes_meds: parseInt(document.getElementById('num_diabetes_meds').value),
+      total_visits: parseInt(document.getElementById('total_visits').value),
+      lab_procedures_per_day: parseFloat(document.getElementById('lab_procedures_per_day').value),
+    };
+
+    // Fill all the rarely-changed medication fields with 'No'
+    NO_FIELDS.forEach(f => payload[f] = 'No');
+
+    try {
+      const res = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) throw new Error(`Server error: ${res.status}`);
+      const data = await res.json();
+      showResult(data);
+    } catch (err) {
+      document.getElementById('resultBody').innerHTML = `
+        <div class="result-empty"><span id="emptyMsg">Fill in patient data and run prediction</span></div>`;
+      errorBox.textContent = 'Error: ' + err.message;
+      errorBox.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function showResult(data) {
+    const isHigh = data.risk_label === 'High Risk';
+    const cls = isHigh ? 'high' : 'low';
+    const pct = Math.round(data.probability * 100);
+
+    document.getElementById('resultBody').innerHTML = `
+      <div class="result-label ${cls}">${data.risk_label}</div>
+      <div class="result-prob">Readmission probability · ${pct}%</div>
+      <div class="prob-bar-wrap">
+        <div class="prob-bar ${cls}" style="width: ${pct}%"></div>
+      </div>
+      <div class="result-meta">
+        <div class="meta-item">
+          <label>Raw Score</label>
+          <span>${data.probability}</span>
+        </div>
+        <div class="meta-item">
+          <label>Threshold</label>
+          <span>0.50</span>
+        </div>
+        <div class="meta-item">
+          <label>Model</label>
+          <span>XGBoost</span>
+        </div>
+        <div class="meta-item">
+          <label>ROC-AUC</label>
+          <span>0.6753</span>
+        </div>
+      </div>`;
+  }
+</script>
+</body>
+</html>
